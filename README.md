@@ -7,8 +7,8 @@
 **Your Freebox, layer by layer.**<br>
 A fancier web interface for the Freebox Server, built on its official local API.
 
-[![CI](https://github.com/ChxGuillaume/strate/actions/workflows/ci.yml/badge.svg)](https://github.com/ChxGuillaume/strate/actions/workflows/ci.yml)
-[![Image](https://img.shields.io/badge/image-ghcr.io%2Fchxguillaume%2Fstrate-e8301f)](https://github.com/ChxGuillaume/strate/pkgs/container/strate)
+[![CI](https://github.com/ChxGuillaume/Strate/actions/workflows/ci.yml/badge.svg)](https://github.com/ChxGuillaume/Strate/actions/workflows/ci.yml)
+[![Image](https://img.shields.io/badge/image-ghcr.io%2Fchxguillaume%2Fstrate-e8301f)](https://github.com/ChxGuillaume/Strate/pkgs/container/strate)
 ![Platforms](https://img.shields.io/badge/platforms-amd64%20%7C%20arm64-3d2526)
 ![Nuxt 4](https://img.shields.io/badge/Nuxt-4-3d2526)
 
@@ -51,7 +51,7 @@ A fancier web interface for the Freebox Server, built on its official local API.
 You need Docker on a machine in the **same home network as the Freebox**. A Raspberry Pi is enough.
 
 ```sh
-curl -O https://raw.githubusercontent.com/ChxGuillaume/strate/main/compose.yaml
+curl -O https://raw.githubusercontent.com/ChxGuillaume/Strate/main/compose.yaml
 docker compose up -d
 ```
 

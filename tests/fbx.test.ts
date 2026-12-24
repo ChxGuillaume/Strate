@@ -4,7 +4,7 @@ import { decodePath, diff, encodePath, paintRange, parseReply, setPath } from '.
 import { createLimiter, seal, unseal } from '../server/utils/seal.ts'
 import { describeBrowser, guessAaguid, passkeyPlace, readAaguid } from '../app/utils/passkeys.ts'
 import { poolOptions } from '../app/utils/fields.ts'
-import { hostIp, hostMatches, ipKey, sortBy } from '../app/utils/hosts.ts'
+import { between, hostIp, hostMatches, ipKey, sortBy } from '../app/utils/hosts.ts'
 import { crowd, fillLive, resample, ribbon } from '../app/utils/layers.ts'
 
 test('diff keeps only changed leaves and whole arrays', () => {
@@ -120,4 +120,12 @@ test('devices are found by name, brand, MAC or any address', () => {
   for (const text of ['living', ' SAMSUNG ', 'aa:bb:cc', '1.76', 'DB8::2006', '']) assert.ok(hostMatches(host, text), text)
   assert.ok(!hostMatches(host, 'sonos'))
   assert.ok(!hostMatches({ l2ident: { id: 'AA' } }, 'undefined'))
+})
+
+test('a range covers both ends in either direction', () => {
+  const list = ['a', 'b', 'c', 'd']
+  assert.deepEqual(between(list, 'b', 'd'), ['b', 'c', 'd'])
+  assert.deepEqual(between(list, 'd', 'b'), ['b', 'c', 'd'])
+  assert.deepEqual(between(list, 'gone', 'c'), ['c'])
+  assert.deepEqual(between(list, undefined, 'c'), ['c'])
 })

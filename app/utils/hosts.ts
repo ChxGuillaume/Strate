@@ -20,6 +20,12 @@ export function ipKey(addr?: string) {
   return [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill('0'), ...right].map(part => part.padStart(4, '0')).join(':')
 }
 
+export function between<T>(list: T[], from: T | undefined, to: T) {
+  const start = from === undefined ? -1 : list.indexOf(from)
+  const end = list.indexOf(to)
+  return start < 0 || end < 0 ? [to] : list.slice(Math.min(start, end), Math.max(start, end) + 1)
+}
+
 export function sortBy<T>(rows: T[], value: (row: T) => string | number | undefined, descending = false) {
   return rows.map(row => ({ row, key: value(row) })).sort((a, b) => {
     if (a.key === undefined || b.key === undefined) return Number(a.key === undefined) - Number(b.key === undefined)

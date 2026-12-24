@@ -28,7 +28,7 @@ A fancier web interface for the Freebox Server, built on its official local API.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/devices.webp" alt="Devices table with IPv4, IPv6, MAC and signal"><br><b>Devices.</b> Sort by any address, pick your columns.</td>
+    <td width="50%"><img src="docs/devices.webp" alt="Devices table with IPv4, IPv6, MAC and signal"><br><b>Devices.</b> Sort by any address, pick your columns, forget old ones in bulk.</td>
     <td width="50%"><img src="docs/internet.webp" alt="Internet page with connection details and traffic history"><br><b>Internet.</b> Line status and traffic history.</td>
   </tr>
   <tr>

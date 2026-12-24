@@ -29,8 +29,62 @@ const list = computed(() => {
     .filter(p => hostMatches(p.host, search.value))
   return sortBy(sortBy(found, COLUMNS[0]!.sort), COLUMNS.find(c => c.key === order.key)!.sort, order.descending)
 })
-function openRow(peer: Peer) {
-  if (!getSelection()?.toString()) selected.value = peer
+const act = useAct()
+const confirm = useConfirm()
+const keyOf = (p: Peer) => `${p.host.interface}/${p.host.id}`
+const ticked = ref(new Set<string>())
+const last = ref<string>()
+const busy = ref(false)
+const chosen = computed(() => list.value.filter(p => ticked.value.has(keyOf(p))))
+const allState = computed(() => !!chosen.value.length && (chosen.value.length === list.value.length || 'indeterminate'))
+function tick(keys: string[], on: boolean) {
+  for (const key of keys) {
+    if (on) ticked.value.add(key)
+    else ticked.value.delete(key)
+  }
+}
+function pick(peer: Peer, range: boolean) {
+  const key = keyOf(peer)
+  const shownKeys = list.value.map(keyOf)
+  if (range && last.value && shownKeys.includes(last.value)) return tick(between(shownKeys, last.value, key), ticked.value.has(last.value))
+  tick([key], !ticked.value.has(key))
+  last.value = key
+}
+function pickAll() {
+  tick(list.value.map(keyOf), allState.value !== true)
+  last.value = undefined
+}
+function clear() {
+  ticked.value.clear()
+  last.value = undefined
+}
+function openRow(peer: Peer, e: MouseEvent) {
+  if (e.shiftKey || e.ctrlKey || e.metaKey) pick(peer, e.shiftKey)
+  else if (e.currentTarget instanceof HTMLButtonElement || !getSelection()?.toString()) selected.value = peer
+}
+async function forget() {
+  const targets = chosen.value
+  const names = targets.slice(0, 5).map(p => hostName(p.host)).join(', ') + (targets.length > 5 ? ` and ${targets.length - 5} more` : '')
+  const what = targets.length === 1 ? '1 device' : `${targets.length} devices`
+  if (!await confirm(`Forget ${what}?`, `${names}. The Freebox removes them from its list, along with any name or type you gave them. A device that connects again comes back as new.`, 'Forget')) return
+  busy.value = true
+  const gone = new Set<string>()
+  await act(async () => {
+    let failure = ''
+    for (const p of targets) {
+      try {
+        await fbx(`/lan/browser/${p.host.interface}/${encodeURIComponent(p.host.id)}/`, { method: 'DELETE' })
+        gone.add(keyOf(p))
+      } catch (e: any) {
+        failure = e.message
+      }
+    }
+    if (failure) throw new Error(`${targets.length - gone.size} of ${what} not forgotten. ${failure}`)
+  }, `${what} forgotten`)
+  tick([...gone], false)
+  peers.data = peers.data?.filter(p => !gone.has(keyOf(p)))
+  busy.value = false
+  peers.refresh()
 }
 </script>
 
@@ -47,7 +101,8 @@ function openRow(peer: Peer) {
         <table class="w-full text-sm">
           <thead>
             <tr class="border-b border-default text-left">
-              <th v-for="c in columns" :key="c.key" class="px-2 py-1 font-medium first:pl-4 last:pr-4 sm:first:pl-2 sm:last:pr-2" :aria-sort="order.key !== c.key ? 'none' : order.descending ? 'descending' : 'ascending'">
+              <th class="w-11 cursor-pointer py-1 pl-4 sm:pl-2" @click.capture.stop.prevent="pickAll"><UCheckbox :model-value="allState" aria-label="Select all devices shown" /></th>
+              <th v-for="c in columns" :key="c.key" class="px-2 py-1 font-medium last:pr-4 sm:last:pr-2" :aria-sort="order.key !== c.key ? 'none' : order.descending ? 'descending' : 'ascending'">
                 <button type="button" class="flex min-h-9 items-center gap-1 rounded-md whitespace-nowrap hover:text-highlighted focus-visible:outline-3 focus-visible:outline-primary" :class="order.key === c.key ? 'text-highlighted' : 'text-muted'" @click="sortOn(c.key)">
                   {{ c.label }}<UIcon :name="order.key !== c.key ? 'i-lucide-chevrons-up-down' : order.descending ? 'i-lucide-arrow-down' : 'i-lucide-arrow-up'" class="size-3.5" />
                 </button>
@@ -55,9 +110,10 @@ function openRow(peer: Peer) {
             </tr>
           </thead>
           <tbody class="divide-y divide-default">
-            <tr v-for="p in list" :key="p.host.interface + p.host.id" class="cursor-pointer hover:bg-elevated/60" @click="openRow(p)">
-              <td v-for="c in columns" :key="c.key" class="px-2 py-3 first:pl-4 last:pr-4 sm:first:pl-2 sm:last:pr-2" :class="c.key !== 'name' && ['text-xs whitespace-nowrap', c.mono && 'num', p.host.active ? 'text-toned' : 'text-muted']" :title="c.title?.(p)">
-                <button v-if="c.key === 'name'" type="button" class="flex items-center gap-3 rounded-md text-left focus-visible:outline-3 focus-visible:outline-primary" @click.stop="selected = p">
+            <tr v-for="p in list" :key="p.host.interface + p.host.id" class="cursor-pointer" :class="ticked.has(keyOf(p)) ? 'bg-elevated' : 'hover:bg-elevated/60'" @mousedown.shift.prevent @click="openRow(p, $event)">
+              <td class="w-11 py-3 pl-4 sm:pl-2" @click.capture.stop.prevent="pick(p, $event.shiftKey)"><UCheckbox :model-value="ticked.has(keyOf(p))" :aria-label="`Select ${hostName(p.host)}`" /></td>
+              <td v-for="c in columns" :key="c.key" class="px-2 py-3 last:pr-4 sm:last:pr-2" :class="c.key !== 'name' && ['text-xs whitespace-nowrap', c.mono && 'num', p.host.active ? 'text-toned' : 'text-muted']" :title="c.title?.(p)">
+                <button v-if="c.key === 'name'" type="button" class="flex items-center gap-3 rounded-md text-left focus-visible:outline-3 focus-visible:outline-primary" @click.stop="openRow(p, $event)">
                   <UIcon :name="hostIcon(p.host.host_type)" class="size-5 shrink-0" :class="p.host.active ? 'text-highlighted' : 'text-dimmed'" />
                   <span class="w-28 sm:w-44"><span class="block truncate font-medium" :class="p.host.active ? 'text-highlighted' : 'text-muted'">{{ hostName(p.host) }}</span><span class="block truncate text-xs text-muted">{{ p.host.vendor_name || 'Unknown manufacturer' }}</span></span>
                 </button>
@@ -68,6 +124,12 @@ function openRow(peer: Peer) {
         </table>
       </div>
     </Loadable>
+    <div v-if="chosen.length" class="h-16" />
+    <div v-if="chosen.length" role="region" aria-label="Selected devices" class="fixed bottom-20 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-full bg-inverted p-1.5 pl-5 text-sm font-semibold whitespace-nowrap text-inverted shadow-[0_12px_34px_#0006] sm:bottom-24">
+      <span class="mr-3" aria-live="polite">{{ chosen.length }} selected</span>
+      <button type="button" class="min-h-11 rounded-full px-4 underline focus-visible:outline-3 focus-visible:outline-primary" @click="clear">Clear</button>
+      <UButton icon="i-lucide-trash-2" label="Forget" class="min-h-11 rounded-full px-5" :loading="busy" @click="forget" />
+    </div>
     <HostPanel v-model="selected" @changed="peers.refresh()" />
   </Page>
 </template>

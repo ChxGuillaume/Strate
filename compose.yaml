@@ -1,0 +1,12 @@
+services:
+  strate:
+    image: ghcr.io/chxguillaume/strate:latest
+    container_name: strate
+    restart: unless-stopped
+    ports:
+      - 3000:3000
+    volumes:
+      - strate-data:/app/.data
+
+volumes:
+  strate-data:

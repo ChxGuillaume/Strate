@@ -13,5 +13,5 @@ COPY --from=build --chown=node:node /app/.output ./.output
 COPY --from=build --chown=node:node /data ./.data
 USER node
 EXPOSE 3000
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s CMD wget -qO /dev/null http://127.0.0.1:3000/api/auth/login || exit 1
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --start-interval=2s CMD wget -qO /dev/null http://127.0.0.1:3000/api/auth/login || exit 1
 CMD ["node", ".output/server/index.mjs"]

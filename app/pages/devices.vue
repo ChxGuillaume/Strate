@@ -24,10 +24,9 @@ const choices = computed(() => COLUMNS.slice(1).map(c => ({
 const order = reactive({ key: 'status', descending: false })
 const sortOn = (key: string) => Object.assign(order, { key, descending: order.key === key && !order.descending })
 const list = computed(() => {
-  const text = search.value.toLowerCase()
   const found = (peers.data || [])
     .filter(p => filter.value === 'all' || (filter.value === 'online') === !!p.host.active)
-    .filter(p => !text || [hostName(p.host), p.host.vendor_name, p.host.l2ident?.id, ...(p.host.l3connectivities || []).map((c: any) => c.addr)].join(' ').toLowerCase().includes(text))
+    .filter(p => hostMatches(p.host, search.value))
   return sortBy(sortBy(found, COLUMNS[0]!.sort), COLUMNS.find(c => c.key === order.key)!.sort, order.descending)
 })
 function openRow(peer: Peer) {

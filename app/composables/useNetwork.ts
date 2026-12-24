@@ -9,6 +9,19 @@ export async function loadStations() {
   return lists.flat()
 }
 
+export async function loadPeers(): Promise<Peer[]> {
+  const interfaces = await fbx<any[]>('/lan/browser/interfaces/') || []
+  const [hosts, stations] = await Promise.all([
+    Promise.all(interfaces.filter(i => i.host_count).map(async i => (await fbx<any[]>(`/lan/browser/${i.name}/`) || []).map(h => ({ ...h, interface: h.interface || i.name })))),
+    loadStations().catch(() => [])
+  ])
+  const byMac = new Map(stations.map(s => [s.mac.toLowerCase(), s]))
+  return hosts.flat().map((host) => {
+    const station = byMac.get(host.l2ident?.id?.toLowerCase())
+    return { host, station, link: station?.band || 'wired' }
+  })
+}
+
 export function usePeers(poll: number) {
   const peers = shallowRef<Peer[]>()
   const error = ref<Error>()
@@ -17,16 +30,7 @@ export function usePeers(poll: number) {
     if (running) return
     running = true
     try {
-      const interfaces = await fbx<any[]>('/lan/browser/interfaces/') || []
-      const [hosts, stations] = await Promise.all([
-        Promise.all(interfaces.filter(i => i.host_count).map(async i => (await fbx<any[]>(`/lan/browser/${i.name}/`) || []).map(h => ({ ...h, interface: h.interface || i.name })))),
-        loadStations().catch(() => [])
-      ])
-      const byMac = new Map(stations.map(s => [s.mac.toLowerCase(), s]))
-      peers.value = hosts.flat().map((host) => {
-        const station = byMac.get(host.l2ident?.id?.toLowerCase())
-        return { host, station, link: station?.band || 'wired' }
-      })
+      peers.value = await loadPeers()
       error.value = undefined
     } catch (e: any) {
       error.value = e

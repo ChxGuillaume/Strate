@@ -8,6 +8,7 @@ export const hostName = (host: any) => host?.primary_name || host?.names?.[0]?.n
 export const hostIps = (host: any, af = 'ipv4'): string[] => (host?.l3connectivities || []).filter((c: any) => c.af === af)
   .sort((a: any, b: any) => Number(b.active) - Number(a.active) || Number(a.addr.startsWith('fe80')) - Number(b.addr.startsWith('fe80'))).map((c: any) => c.addr)
 export const hostIp = (host: any, af = 'ipv4') => hostIps(host, af)[0]
+export const hostMatches = (host: any, text: string) => [hostName(host), host.vendor_name, host.l2ident?.id, ...hostIps(host), ...hostIps(host, 'ipv6')].join(' ').toLowerCase().includes(text.trim().toLowerCase())
 export const BANDS: Record<string, string> = { '2d4g': '2.4 GHz', '5g': '5 GHz', '6g': '6 GHz', '60g': '60 GHz' }
 
 export function ipKey(addr?: string) {

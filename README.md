@@ -22,6 +22,7 @@ A fancier web interface for the Freebox Server, built on its official local API.
 
 - **Live overview.** Traffic streams through the box in real time, and devices sit on the layer they connect with: wired, 6, 5 or 2.4 GHz.
 - **Nearly everything Freebox OS does.** Internet, Wi-Fi, devices, network, ports, VPN, parental control, files, downloads, sharing, TV, phone, home, virtual machines, storage and system.
+- **Quick search.** Press Ctrl K (⌘ K on a Mac) to jump to a page, or find a device by name, brand, IP or MAC.
 - **Sign in your way.** Pair once on the Freebox, then come back with a passkey or a password from any browser.
 - **Looks good everywhere.** Three colour sets, light and dark, from phone to wide screen.
 

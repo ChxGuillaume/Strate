@@ -4,7 +4,7 @@ import { decodePath, diff, encodePath, paintRange, parseReply, setPath } from '.
 import { createLimiter, seal, unseal } from '../server/utils/seal.ts'
 import { describeBrowser, guessAaguid, passkeyPlace, readAaguid } from '../app/utils/passkeys.ts'
 import { poolOptions } from '../app/utils/fields.ts'
-import { hostIp, ipKey, sortBy } from '../app/utils/hosts.ts'
+import { hostIp, hostMatches, ipKey, sortBy } from '../app/utils/hosts.ts'
 import { crowd, fillLive, resample, ribbon } from '../app/utils/layers.ts'
 
 test('diff keeps only changed leaves and whole arrays', () => {
@@ -113,4 +113,11 @@ test('passkeys are named after their provider, place and browser', () => {
   assert.equal(guessAaguid(appleId, ['internal']), '')
   assert.equal(guessAaguid(Buffer.alloc(16).toString('base64url'), ['hybrid']), '')
   assert.deepEqual([['hybrid'], ['usb', 'nfc'], ['internal', 'hybrid'], undefined].map(t => passkeyPlace(t).name), ['Phone or tablet', 'Security key', 'Passkey', 'Passkey'])
+})
+
+test('devices are found by name, brand, MAC or any address', () => {
+  const host = { primary_name: 'Living room TV', vendor_name: 'Samsung', l2ident: { id: 'AA:BB:CC:00:00:02' }, l3connectivities: [{ af: 'ipv4', addr: '192.168.1.76' }, { af: 'ipv6', addr: '2001:db8::2006' }] }
+  for (const text of ['living', ' SAMSUNG ', 'aa:bb:cc', '1.76', 'DB8::2006', '']) assert.ok(hostMatches(host, text), text)
+  assert.ok(!hostMatches(host, 'sonos'))
+  assert.ok(!hostMatches({ l2ident: { id: 'AA' } }, 'undefined'))
 })

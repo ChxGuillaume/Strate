@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { test } from 'node:test'
 import { decodePath, diff, encodePath, paintRange, parseReply, setPath } from '../app/utils/fbx.ts'
+import { createHandoffs } from '../server/utils/handoff.ts'
 import { createLimiter, seal, unseal } from '../server/utils/seal.ts'
 import { describeBrowser, guessAaguid, passkeyPlace, readAaguid } from '../app/utils/passkeys.ts'
 import { poolOptions } from '../app/utils/fields.ts'
@@ -128,4 +130,21 @@ test('a range covers both ends in either direction', () => {
   assert.deepEqual(between(list, 'd', 'b'), ['b', 'c', 'd'])
   assert.deepEqual(between(list, 'gone', 'c'), ['c'])
   assert.deepEqual(between(list, undefined, 'c'), ['c'])
+})
+
+test('a phone redeems its code once, in time, and only with its own verifier', () => {
+  let time = 0
+  const handoffs = createHandoffs(60_000, () => time)
+  const challenge = createHash('sha256').update('verifier').digest('base64url')
+  const issue = () => handoffs.issue('token', challenge)
+  const code = issue()
+  assert.equal(handoffs.redeem(code, 'verifier'), 'token')
+  assert.equal(handoffs.redeem(code, 'verifier'), null)
+  const stolen = issue()
+  assert.equal(handoffs.redeem(stolen, 'guess'), null)
+  assert.equal(handoffs.redeem(stolen, 'verifier'), null)
+  const late = issue()
+  time = 60_000
+  assert.equal(handoffs.redeem(late, 'verifier'), null)
+  assert.equal(handoffs.redeem('unknown', 'verifier'), null)
 })

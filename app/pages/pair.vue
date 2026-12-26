@@ -1,5 +1,7 @@
 <script setup lang="ts">
 definePageMeta({ layout: 'blank' })
+const { challenge } = useRoute().query
+const destination = challenge ? { path: '/connect', query: { challenge } } : '/'
 const device = ref(describeBrowser(navigator.userAgent))
 const status = ref<'idle' | 'pending' | 'granted' | 'denied' | 'timeout' | 'unknown'>('idle')
 const error = ref('')
@@ -33,7 +35,7 @@ async function signIn(open: () => Promise<Dict> | Dict) {
   loginFailed.value = ''
   try {
     await $fetch('/api/auth/login', { method: 'POST', body: await open() })
-    await navigateTo('/')
+    await navigateTo(destination)
   } catch (e) {
     loginFailed.value = loginError(e)
   }
@@ -53,7 +55,7 @@ async function poll(track: number) {
   if (track !== current) return
   status.value = res.status
   if (res.status === 'pending') timer = setTimeout(poll, 1500, track)
-  if (res.status === 'granted') timer = setTimeout(navigateTo, 1100, '/')
+  if (res.status === 'granted') timer = setTimeout(() => navigateTo(destination), 1100)
 }
 async function pair() {
   error.value = ''

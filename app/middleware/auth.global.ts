@@ -5,6 +5,6 @@ export default defineNuxtRouteMiddleware(async (to) => {
     usePermissions().value = permissions
     useBox().value = await fbx('/system/').catch(() => ({}))
   } catch {
-    return navigateTo('/pair')
+    return navigateTo({ path: '/pair', query: to.path === '/connect' ? to.query : {} })
   }
 })

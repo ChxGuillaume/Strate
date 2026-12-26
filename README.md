@@ -98,6 +98,7 @@ Passkeys need HTTPS and a domain name. Replace `ports` with labels such as these
 
 - Someone who opens the page without pairing or a saved sign-in gets nothing.
 - The Freebox token lives in an `httpOnly`, `SameSite=Strict` cookie. **Saved sign-in** also stores it on the server, encrypted with AES-256-GCM. The key comes from your passkey (WebAuthn PRF) or password (scrypt) and is never stored.
+- **Strate Mobile** can sign in through `/connect`. After you agree, the app swaps a code for the Freebox token. The code works once, for one minute, and only for the app that asked.
 - After 5 wrong passwords, everyone waits, from 30 seconds up to 15 minutes.
 - **Sign out** forgets the cookie in that browser only. To revoke access everywhere, delete the app in Freebox OS.
 - Each passkey belongs to the address it was created on. iPhones need iOS 18.4 or later. Over plain HTTP, a password crosses your network unencrypted.
